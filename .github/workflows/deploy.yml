@@ -63,19 +63,6 @@ jobs:
       CONTENT_DIR: .content-src
 
     steps:
-      - name: Resolve content ref
-        id: target
-        # 经 env 传递而不是直接内插到脚本里：client_payload 属于外部输入，
-        # 直接内插会形成 shell 注入面。
-        env:
-          PAYLOAD_SHA: ${{ github.event.client_payload.sha }}
-          INPUT_REF: ${{ github.event.inputs.content_ref }}
-        run: |
-          set -euo pipefail
-          ref="${PAYLOAD_SHA:-}"
-          [ -n "$ref" ] || ref="${INPUT_REF:-}"
-          [ -n "$ref" ] || ref="main"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
 
       - name: Checkout theme
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -145,8 +132,6 @@ jobs:
       # 独立成步，而不是依赖 `pnpm build` 内部再跑一次：
       # 内容问题（含 config/*.yaml 的类型校验）与构建问题因此在日志里天然分开，
       # 且 fonts:subset 需要内容与配置都已就位。
-      - name: Materialize content and config
-        #run: pnpm content:sync
 
       # 番剧数据与封面：缓存 + 按需刷新。
       # 未配置 provider 时，anime:sync 会自动跳过并 exit 0，对未启用番剧的站点零影响。
@@ -264,8 +249,6 @@ jobs:
           {
             echo "### Shirone deploy"
             echo ""
-            echo "- 内容仓：\`${CONTENT_REPOSITORY}\`"
-            echo "- 内容 ref：\`${{ steps.target.outputs.ref }}\`"
             if [ -f content.lock.json ]; then
               echo ""
               echo "<details><summary>content.lock.json</summary>"
