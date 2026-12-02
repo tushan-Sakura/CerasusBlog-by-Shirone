@@ -160,7 +160,7 @@ jobs:
             ${{ runner.os }}-shirone-meting-text-
 
       - name: Build site
-        run: pnpm build
+        run: npx astro build && npx pagefind --site dist && node scripts/fonts/check-fonts.mjs
         env:
           # 按需补齐可选功能的凭据。
           BILI_SESSDATA: ${{ secrets.BILI_SESSDATA }}
