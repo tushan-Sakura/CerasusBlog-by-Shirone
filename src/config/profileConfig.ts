@@ -18,7 +18,7 @@ export const profileConfig: ProfileConfig = withUserConfig("profile", {
 			name:"BiliBili"
 			icon:"fa6-brands:bilibili",
 			url:"https://space.bilibili.com/441182995"
-		}
+		},
 		{
 			name: "Steam",
 			icon: "fa7-brands:steam",
