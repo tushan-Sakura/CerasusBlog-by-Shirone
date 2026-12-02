@@ -15,9 +15,9 @@ export const profileConfig: ProfileConfig = withUserConfig("profile", {
 			// `pnpm add @iconify-json/<icon-set-name>`
 
 		{
-			name:"BiliBili"
+			name:"BiliBili",
 			icon:"fa6-brands:bilibili",
-			url:"https://space.bilibili.com/441182995"
+			url:"https://space.bilibili.com/441182995",
 		},
 		{
 			name: "Steam",
