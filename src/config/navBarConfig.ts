@@ -147,7 +147,7 @@ const defaultNavBarConfig: NavBarConfig = {
 		LinkPresets.Compass,
 		LinkPresets.Albums,
 		{
-			name: i18n(I18nKey.more),
+			name: i18n(I18nKey.more),	
 			icon: "material-symbols:apps-rounded",
 			children: [
 				LinkPresets.Timeline,
