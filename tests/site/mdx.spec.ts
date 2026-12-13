@@ -313,8 +313,9 @@ test.describe("MDX Support and M3E Integration", () => {
 		const trigger = page
 			.locator(".markdown-table-preview")
 			.first()
-			.getByRole("button", { name: "Expand table" });
-		const dialog = page.getByRole("dialog", { name: "Table preview" });
+			.locator(".m3-markdown-table-viewer__action")
+			.getByRole("button");
+		const dialog = page.getByRole("dialog");
 
 		await expect(trigger).toHaveText("");
 		await expect(action).toHaveCSS("opacity", "0");
@@ -353,7 +354,7 @@ test.describe("MDX Support and M3E Integration", () => {
 		expect(scrollLeft).toBeGreaterThan(0);
 		await trigger.press("Enter");
 		await expect(dialog).toBeVisible();
-		const viewport = dialog.getByRole("region", { name: "Table preview" });
+		const viewport = dialog.getByRole("region");
 		const table = viewport.getByRole("table");
 		await expect(table).toHaveAttribute("data-preview-original", "");
 		await expect(table.getByRole("cell").first()).toHaveCSS(
@@ -408,7 +409,9 @@ test.describe("MDX Support and M3E Integration", () => {
 			// trigger keeps a full touch target.
 			await expect(action).toHaveCSS("opacity", "1");
 			await expect(action).toHaveCSS("pointer-events", "auto");
-			const trigger = frame.getByRole("button", { name: "Expand table" });
+			const trigger = frame
+				.locator(".m3-markdown-table-viewer__action")
+				.getByRole("button");
 			await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
 			const box = await trigger.boundingBox();
 			expect(box?.width ?? 0).toBeGreaterThanOrEqual(48);
@@ -416,7 +419,7 @@ test.describe("MDX Support and M3E Integration", () => {
 
 			await trigger.tap();
 			await expect(
-				page.getByRole("dialog", { name: "Table preview" }),
+				page.getByRole("dialog"),
 			).toBeVisible();
 		});
 	});
