@@ -14,6 +14,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  CONTENT_REPOSITORY: tushan-Sakura/CerasusBlog-content
+  CONTENT_WORKING_COPY: .content-src
+
 jobs:
   changes:
     name: Detect changed paths
@@ -95,10 +99,19 @@ jobs:
     timeout-minutes: 15
     env:
       CI: true
+      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout content
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.CONTENT_REPOSITORY }}
+          path: ${{ env.CONTENT_WORKING_COPY }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -115,6 +128,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Materialize content
+        run: pnpm content:sync
 
       - name: Check Astro diagnostics
         run: pnpm exec astro check
@@ -174,10 +190,19 @@ jobs:
         node: [26.13.0]
     env:
       CI: true
+      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout content
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.CONTENT_REPOSITORY }}
+          path: ${{ env.CONTENT_WORKING_COPY }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -194,6 +219,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Materialize content
+        run: pnpm content:sync
 
       # Optimised images are stored under the name of a hash of the source
       # image and the transform, so an entry is either right or unused. Only
@@ -223,10 +251,20 @@ jobs:
         mode: [disabled, waline, twikoo, no-toc]
     env:
       CI: true
+      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout content
+        if: matrix.mode == 'disabled'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.CONTENT_REPOSITORY }}
+          path: ${{ env.CONTENT_WORKING_COPY }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -243,6 +281,10 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Materialize content
+        if: matrix.mode == 'disabled'
+        run: pnpm content:sync
 
       # Comments are off by default, so this run covers the zero-footprint cases.
       - name: Run comment, content, a11y and swup container regressions with comments disabled
@@ -325,10 +367,19 @@ jobs:
         shard: ["1/4", "2/4", "3/4", "4/4"]
     env:
       CI: true
+      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout content
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.CONTENT_REPOSITORY }}
+          path: ${{ env.CONTENT_WORKING_COPY }}
+          token: ${{ secrets.CONTENT_REPO_TOKEN }}
+          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -345,6 +396,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Materialize content
+        run: pnpm content:sync
 
       - name: Run site browser regression shard
         run: bash scripts/ci/run-style-regressions.sh "${{ matrix.shard }}"
