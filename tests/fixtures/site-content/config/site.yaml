@@ -3,3 +3,17 @@ base: /
 title: Shirone
 subtitle: An expressive Material 3 blog theme
 lang: en
+banner:
+  src:
+    desktop:
+      - assets/images/banner/desktop/1.webp
+    mobile:
+      - assets/images/banner/mobile/1.webp
+  homeText:
+    title: Shirone
+    subtitle:
+      - 特別なことはないけど、君がいると十分です
+      - 今でもあなたは私の光
+      - 君ってさ、知らないうちに私の毎日になってたよ
+      - 君と話すと、なんか毎日がちょっと楽しくなるんだ
+      - 今日はなんでもない日。でも、ちょっとだけいい日
