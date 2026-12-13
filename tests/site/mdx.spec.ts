@@ -307,6 +307,7 @@ test.describe("MDX Support and M3E Integration", () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.goto("/posts/mdx-showcase/", { waitUntil: "domcontentloaded" });
+		await page.waitForSelector(".markdown-table-preview", { timeout: 30_000 });
 		const scroller = page.locator(".markdown-table-scroll").first();
 		const action = page.locator(".m3-markdown-table-viewer__action").first();
 		const trigger = page
@@ -397,6 +398,9 @@ test.describe("MDX Support and M3E Integration", () => {
 		}) => {
 			await page.goto("/posts/mdx-showcase/", {
 				waitUntil: "domcontentloaded",
+			});
+			await page.waitForSelector(".markdown-table-preview", {
+				timeout: 30_000,
 			});
 			const frame = page.locator(".markdown-table-preview").first();
 			const action = frame.locator(".m3-markdown-table-viewer__action");
