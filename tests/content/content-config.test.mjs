@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -200,17 +201,20 @@ describe("读取内容仓配置", () => {
 });
 
 describe("生成覆盖层模块", () => {
-	it("没有覆盖时与仓库里已提交的空模块完全一致", () => {
-		const committed = readFileSync(
-			new URL(`../../${GENERATED_CONFIG_FILE}`, import.meta.url),
-			"utf8",
+	it("没有覆盖时生成空模块，单仓中的空模块保持一致", () => {
+		const committedPath = new URL(
+			`../../${GENERATED_CONFIG_FILE}`,
+			import.meta.url,
 		);
 		// 没有这条一致性，local 模式下重新生成就会弄脏 git status。
 		// 比对前抹平换行：Windows 的 core.autocrlf 会把签出的文件变成 CRLF，
 		// 而生成器一律写 LF —— git 自己会归一化，这里也照做。
 		const normalize = (text) => text.split("\r\n").join("\n");
 		assert.equal(generateModule([]).source, EMPTY_MODULE);
-		assert.equal(normalize(committed), EMPTY_MODULE);
+		// 双仓模式的代码仓不跟踪生成物；只有单仓模式才存在这个空模块。
+		if (existsSync(committedPath)) {
+			assert.equal(normalize(readFileSync(committedPath, "utf8")), EMPTY_MODULE);
+		}
 	});
 
 	it("按领域标注类型，并把类型导入合并去重", () => {

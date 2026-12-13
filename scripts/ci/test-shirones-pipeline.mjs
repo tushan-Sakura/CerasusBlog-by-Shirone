@@ -8,6 +8,7 @@
 
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -21,6 +22,32 @@ const TEMP_DIR = await mkdtemp(join(TEMP_BASE, "shirones-pipeline-tests-"));
 const PIPELINE_DIR = join(TEMP_DIR, "shirones");
 const THEME_REF = `ci/shirones-${randomUUID()}`;
 let themeRefCreated = false;
+const MATERIALIZED_CONTENT_PATHS = [
+	"src/content",
+	"src/data",
+	"src/user/user-config.ts",
+	"src/config/FooterConfig.html",
+	"src/assets/images",
+	"public/images",
+	"public/assets/banner",
+	"public/assets/music",
+	"public/assets/projects",
+];
+
+function materializedContentPaths() {
+	const paths = MATERIALIZED_CONTENT_PATHS.filter((path) =>
+		existsSync(join(THEME_DIR, path)),
+	);
+	const animeDirectory = join(THEME_DIR, "public", "assets", "anime");
+	if (!existsSync(animeDirectory)) return paths;
+
+	for (const entry of readdirSync(animeDirectory, { withFileTypes: true })) {
+		if (entry.isFile() && entry.name.toLowerCase().endsWith(".webp")) {
+			paths.push(`public/assets/anime/${entry.name}`);
+		}
+	}
+	return paths;
+}
 
 function run(command, args, { cwd, env } = {}) {
 	let executable = command;
@@ -40,11 +67,56 @@ function run(command, args, { cwd, env } = {}) {
 	});
 }
 
-try {
+function createThemeRef() {
 	console.log(
 		`[shirones-validation] creating temporary theme ref ${THEME_REF}`,
 	);
-	run("git", ["branch", "--force", THEME_REF, "HEAD"], { cwd: THEME_DIR });
+	const indexFile = join(TEMP_DIR, "theme-content.index");
+	const identity = {
+		GIT_INDEX_FILE: indexFile,
+		GIT_AUTHOR_NAME: "github-actions[bot]",
+		GIT_AUTHOR_EMAIL:
+			"41898282+github-actions[bot]@users.noreply.github.com",
+		GIT_COMMITTER_NAME: "github-actions[bot]",
+		GIT_COMMITTER_EMAIL:
+			"41898282+github-actions[bot]@users.noreply.github.com",
+	};
+	const gitEnv = { ...process.env, ...identity };
+
+	run("git", ["read-tree", "HEAD"], { cwd: THEME_DIR, env: identity });
+	const paths = materializedContentPaths();
+	if (paths.length > 0) {
+		run("git", ["add", "--force", "--", ...paths], {
+			cwd: THEME_DIR,
+			env: identity,
+		});
+	}
+	const tree = execFileSync("git", ["write-tree"], {
+		cwd: THEME_DIR,
+		env: gitEnv,
+		encoding: "utf8",
+	}).trim();
+	const commit = execFileSync(
+		"git",
+		[
+			"commit-tree",
+			tree,
+			"-p",
+			"HEAD",
+			"-m",
+			"ci: include materialized site content",
+		],
+		{
+			cwd: THEME_DIR,
+			env: gitEnv,
+			encoding: "utf8",
+		},
+	).trim();
+	run("git", ["branch", "--force", THEME_REF, commit], { cwd: THEME_DIR });
+}
+
+try {
+	createThemeRef();
 	themeRefCreated = true;
 
 	console.log(
@@ -82,6 +154,9 @@ try {
 	run("pnpm", ["all"], {
 		cwd: PIPELINE_DIR,
 		env: {
+			CONTENT_DIR: "",
+			CONTENT_REPO_URL: "",
+			SHIRONE_CONTENT_SYNC: "0",
 			SHIRONES_UPSTREAM_REPO: pathToFileURL(THEME_DIR).href,
 			SHIRONES_UPSTREAM_REF: THEME_REF,
 		},
