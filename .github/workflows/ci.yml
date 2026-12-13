@@ -190,19 +190,10 @@ jobs:
         node: [26.13.0]
     env:
       CI: true
-      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Checkout content
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ env.CONTENT_REPOSITORY }}
-          path: ${{ env.CONTENT_WORKING_COPY }}
-          token: ${{ secrets.CONTENT_REPO_TOKEN }}
-          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -251,19 +242,10 @@ jobs:
         mode: [disabled, waline, twikoo, no-toc]
     env:
       CI: true
-      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Checkout content
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ env.CONTENT_REPOSITORY }}
-          path: ${{ env.CONTENT_WORKING_COPY }}
-          token: ${{ secrets.CONTENT_REPO_TOKEN }}
-          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -281,11 +263,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Materialize content
+      - name: Materialize site fixture
         run: pnpm content:sync
-
-      - name: Seed browser test content
-        run: cp -R tests/fixtures/site-content/. src/content/
+        env:
+          CONTENT_DIR: tests/fixtures/site-content
 
       # Comments are off by default, so this run covers the zero-footprint cases.
       - name: Run comment, content, a11y and swup container regressions with comments disabled
@@ -296,9 +277,11 @@ jobs:
       # the specs mock its SDK, stylesheet, emoji packs and API.
       - name: Enable the Waline fixture
         if: matrix.mode == 'waline'
-        run: pnpm content:sync
+        run: |
+          cp tests/fixtures/content/waline/config/*.yaml tests/fixtures/site-content/config/
+          pnpm content:sync
         env:
-          CONTENT_DIR: tests/fixtures/content/waline
+          CONTENT_DIR: tests/fixtures/site-content
 
       - name: Run comment regressions with Waline enabled
         if: matrix.mode == 'waline'
@@ -307,9 +290,11 @@ jobs:
       # The Twikoo fixture matches the SDK mock in comments.spec.ts.
       - name: Enable the Twikoo fixture
         if: matrix.mode == 'twikoo'
-        run: pnpm content:sync
+        run: |
+          cp tests/fixtures/content/twikoo/config/*.yaml tests/fixtures/site-content/config/
+          pnpm content:sync
         env:
-          CONTENT_DIR: tests/fixtures/content/twikoo
+          CONTENT_DIR: tests/fixtures/site-content
 
       - name: Run comment regressions with Twikoo enabled
         if: matrix.mode == 'twikoo'
@@ -320,9 +305,11 @@ jobs:
       # navigation soft; the spec's default-configuration cases skip there.
       - name: Enable the no-toc fixture
         if: matrix.mode == 'no-toc'
-        run: pnpm content:sync
+        run: |
+          cp tests/fixtures/content/no-toc/config/*.yaml tests/fixtures/site-content/config/
+          pnpm content:sync
         env:
-          CONTENT_DIR: tests/fixtures/content/no-toc
+          CONTENT_DIR: tests/fixtures/site-content
 
       - name: Run swup container regressions with the TOC widget disabled
         if: matrix.mode == 'no-toc'
@@ -368,19 +355,10 @@ jobs:
         shard: ["1/4", "2/4", "3/4", "4/4"]
     env:
       CI: true
-      CONTENT_DIR: .content-src
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Checkout content
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ env.CONTENT_REPOSITORY }}
-          path: ${{ env.CONTENT_WORKING_COPY }}
-          token: ${{ secrets.CONTENT_REPO_TOKEN }}
-          persist-credentials: false
 
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -398,11 +376,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Materialize content
+      - name: Materialize site fixture
         run: pnpm content:sync
-
-      - name: Seed browser test content
-        run: cp -R tests/fixtures/site-content/. src/content/
+        env:
+          CONTENT_DIR: tests/fixtures/site-content
 
       - name: Run site browser regression shard
         run: bash scripts/ci/run-style-regressions.sh "${{ matrix.shard }}"
