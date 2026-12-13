@@ -284,6 +284,9 @@ jobs:
       - name: Materialize content
         run: pnpm content:sync
 
+      - name: Seed browser test content
+        run: cp -R tests/fixtures/site-content/. src/content/
+
       # Comments are off by default, so this run covers the zero-footprint cases.
       - name: Run comment, content, a11y and swup container regressions with comments disabled
         if: matrix.mode == 'disabled'
@@ -397,6 +400,9 @@ jobs:
 
       - name: Materialize content
         run: pnpm content:sync
+
+      - name: Seed browser test content
+        run: cp -R tests/fixtures/site-content/. src/content/
 
       - name: Run site browser regression shard
         run: bash scripts/ci/run-style-regressions.sh "${{ matrix.shard }}"
