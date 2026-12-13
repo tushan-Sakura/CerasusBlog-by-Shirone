@@ -32,6 +32,9 @@ select_both_suites() {
 while IFS= read -r -d '' path; do
   case "$path" in
     # Comment suites also consume fixtures outside tests/site/; keep this before docs/config patterns.
+    tests/fixtures/site-content/*)
+      select_both_suites
+      ;;
     tests/fixtures/*)
       comments=true
       ;;

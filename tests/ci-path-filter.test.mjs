@@ -344,6 +344,11 @@ test("changed-path browser classifier handles Git paths and fails closed", {
 		["package manifest checker", ["scripts/check-package-manifest.mjs"], both],
 		["classifier self-change", ["scripts/ci/classify-browser-suites.sh"], both],
 		["CLI test-only change", ["tests/cli-package-init.test.mjs"], none],
+		[
+			"isolated site fixture change",
+			["tests/fixtures/site-content/config/site.yaml"],
+			both,
+		],
 		["fixture-only change", ["tests/fixtures/waline-options.ts"], commentsOnly],
 		[
 			"fixture config remains comment-only",
