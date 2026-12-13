@@ -8,7 +8,13 @@
 
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readdirSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -22,6 +28,7 @@ const TEMP_DIR = await mkdtemp(join(TEMP_BASE, "shirones-pipeline-tests-"));
 const PIPELINE_DIR = join(TEMP_DIR, "shirones");
 const THEME_REF = `ci/shirones-${randomUUID()}`;
 let themeRefCreated = false;
+let syntheticPostPath = null;
 const MATERIALIZED_CONTENT_PATHS = [
 	"src/content",
 	"src/data",
@@ -85,6 +92,28 @@ function createThemeRef() {
 
 	run("git", ["read-tree", "HEAD"], { cwd: THEME_DIR, env: identity });
 	const paths = materializedContentPaths();
+	const postsDirectory = join(THEME_DIR, "src", "content", "posts");
+	const hasTopLevelPost =
+		existsSync(postsDirectory) &&
+		readdirSync(postsDirectory, { withFileTypes: true }).some(
+			(entry) => entry.isFile() && /\.(md|mdx)$/i.test(entry.name),
+		);
+	if (!hasTopLevelPost) {
+		mkdirSync(postsDirectory, { recursive: true });
+		syntheticPostPath = join(postsDirectory, "ci-package-validation.md");
+		writeFileSync(
+			syntheticPostPath,
+			`---
+title: CI package validation
+published: 2026-01-01
+description: Temporary content used only by the package validation pipeline.
+---
+
+This file is generated in a temporary CI-only branch.
+`,
+		);
+		paths.push("src/content/posts/ci-package-validation.md");
+	}
 	if (paths.length > 0) {
 		run("git", ["add", "--force", "--", ...paths], {
 			cwd: THEME_DIR,
@@ -164,12 +193,17 @@ try {
 } finally {
 	if (themeRefCreated) {
 		try {
-			run("git", ["branch", "--delete", THEME_REF], { cwd: THEME_DIR });
+			run("git", ["branch", "--delete", "--force", THEME_REF], {
+				cwd: THEME_DIR,
+			});
 		} catch (error) {
 			console.warn(
 				`[shirones-validation] could not delete temporary ref: ${error.message}`,
 			);
 		}
+	}
+	if (syntheticPostPath) {
+		rmSync(syntheticPostPath, { force: true });
 	}
 	await rm(TEMP_DIR, { recursive: true, force: true });
 }

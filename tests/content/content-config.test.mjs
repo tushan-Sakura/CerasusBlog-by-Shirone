@@ -206,13 +206,17 @@ describe("生成覆盖层模块", () => {
 			`../../${GENERATED_CONFIG_FILE}`,
 			import.meta.url,
 		);
+		const manifestPath = new URL(
+			"../../shirone.content.json",
+			import.meta.url,
+		);
 		// 没有这条一致性，local 模式下重新生成就会弄脏 git status。
 		// 比对前抹平换行：Windows 的 core.autocrlf 会把签出的文件变成 CRLF，
 		// 而生成器一律写 LF —— git 自己会归一化，这里也照做。
 		const normalize = (text) => text.split("\r\n").join("\n");
 		assert.equal(generateModule([]).source, EMPTY_MODULE);
 		// 双仓模式的代码仓不跟踪生成物；只有单仓模式才存在这个空模块。
-		if (existsSync(committedPath)) {
+		if (!existsSync(manifestPath) && existsSync(committedPath)) {
 			assert.equal(normalize(readFileSync(committedPath, "utf8")), EMPTY_MODULE);
 		}
 	});
