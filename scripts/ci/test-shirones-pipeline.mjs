@@ -8,13 +8,7 @@
 
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import {
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -28,33 +22,154 @@ const TEMP_DIR = await mkdtemp(join(TEMP_BASE, "shirones-pipeline-tests-"));
 const PIPELINE_DIR = join(TEMP_DIR, "shirones");
 const THEME_REF = `ci/shirones-${randomUUID()}`;
 let themeRefCreated = false;
-let syntheticPostPath = null;
-const MATERIALIZED_CONTENT_PATHS = [
+const CONTENT_OWNED_PATHS = [
 	"src/content",
 	"src/data",
 	"src/user/user-config.ts",
 	"src/config/FooterConfig.html",
-	"src/assets/images",
 	"public/images",
 	"public/assets/banner",
 	"public/assets/music",
 	"public/assets/projects",
+	"public/assets/anime",
 ];
 
-function materializedContentPaths() {
-	const paths = MATERIALIZED_CONTENT_PATHS.filter((path) =>
-		existsSync(join(THEME_DIR, path)),
-	);
-	const animeDirectory = join(THEME_DIR, "public", "assets", "anime");
-	if (!existsSync(animeDirectory)) return paths;
+const EMPTY_USER_CONFIG = `/** Generated empty override module for package validation. */
+export const userConfigOverrides: Readonly<Record<string, unknown>> = {};
+export const userConfigSources: readonly string[] = [];
+`;
 
-	for (const entry of readdirSync(animeDirectory, { withFileTypes: true })) {
-		if (entry.isFile() && entry.name.toLowerCase().endsWith(".webp")) {
-			paths.push(`public/assets/anime/${entry.name}`);
-		}
-	}
-	return paths;
+const PACKAGE_VALIDATION_FILES = new Map([
+	[
+		"src/content/posts/ci-package-validation.md",
+		`---
+title: CI package validation
+published: 2026-01-01
+description: Temporary content used only by the package validation pipeline.
+---
+
+This file is generated in a temporary CI-only branch.
+`,
+	],
+	["src/content/spec/about.md", "# About\n"],
+	["src/content/moments/.gitkeep", ""],
+	["src/content/series/.gitkeep", ""],
+	["src/user/user-config.ts", EMPTY_USER_CONFIG],
+	[
+		"src/data/anime.ts",
+		`import type { AnimeIdentity } from "../types/animeConfig.ts";
+
+export type AnimeStatus =
+\t| "watching"
+\t| "completed"
+\t| "planned"
+\t| "onHold"
+\t| "dropped";
+
+export interface AnimeItem {
+\ttitle: string;
+\tcover?: string;
+\tlink?: string;
+\tstatus: AnimeStatus;
+\trating: number;
+\tprogress?: { watched: number; total: number };
+\tdescription?: string;
+\tyear: string;
+\tstudio?: string;
+\tgenres: string[];
+\tperiod?: { start: string; end: string };
+\tidentity?: AnimeIdentity;
 }
+
+export const animeData: AnimeItem[] = [];
+`,
+	],
+	[
+		"src/data/compass.ts",
+		`export interface CompassEntry {
+\tlabel: string;
+\thref: string;
+\tnote?: string;
+\ticon?: string;
+\timage?: string;
+}
+
+export interface CompassShelf {
+\tkey: string;
+\tname: string;
+\ticon?: string;
+\tblurb?: string;
+\tentries: CompassEntry[];
+}
+
+export const compassData: CompassShelf[] = [];
+`,
+	],
+	[
+		"src/data/devices.ts",
+		`import type { DeviceItem } from "@/types/devicesConfig";
+
+export const devicesData: DeviceItem[] = [];
+`,
+	],
+	[
+		"src/data/friends.ts",
+		`export interface FriendItem {
+\tid: number;
+\ttitle: string;
+\timgurl: string;
+\tdesc: string;
+\tsiteurl: string;
+\ttags: string[];
+}
+
+export const friendsData: FriendItem[] = [];
+
+export function getFriendsList(): FriendItem[] {
+\treturn friendsData;
+}
+
+export function getShuffledFriendsList(): FriendItem[] {
+\treturn [];
+}
+`,
+	],
+	[
+		"src/data/games.ts",
+		`import type { GameItem } from "@/types/gamesConfig";
+
+export const gamesData: GameItem[] = [];
+`,
+	],
+	[
+		"src/data/music.ts",
+		`import type { TrackDescriptor } from "@/types/musicConfig";
+
+export const musicTracks: readonly TrackDescriptor[] = [];
+`,
+	],
+	[
+		"src/data/projects.ts",
+		`import type { ProjectItem } from "@/types/projectsConfig";
+
+export const projectsData: ProjectItem[] = [];
+`,
+	],
+	[
+		"src/data/skills.ts",
+		`import type { SkillItem } from "@/types/skillsConfig";
+
+export const skillsData: SkillItem[] = [];
+`,
+	],
+	[
+		"src/data/timeline.ts",
+		`import type { TimelineItem } from "@/types/timelineConfig";
+
+export const timelineData: TimelineItem[] = [];
+`,
+	],
+]);
 
 function run(command, args, { cwd, env } = {}) {
 	let executable = command;
@@ -91,34 +206,29 @@ function createThemeRef() {
 	const gitEnv = { ...process.env, ...identity };
 
 	run("git", ["read-tree", "HEAD"], { cwd: THEME_DIR, env: identity });
-	const paths = materializedContentPaths();
-	const postsDirectory = join(THEME_DIR, "src", "content", "posts");
-	const hasTopLevelPost =
-		existsSync(postsDirectory) &&
-		readdirSync(postsDirectory, { withFileTypes: true }).some(
-			(entry) => entry.isFile() && /\.(md|mdx)$/i.test(entry.name),
-		);
-	if (!hasTopLevelPost) {
-		mkdirSync(postsDirectory, { recursive: true });
-		syntheticPostPath = join(postsDirectory, "ci-package-validation.md");
-		writeFileSync(
-			syntheticPostPath,
-			`---
-title: CI package validation
-published: 2026-01-01
-description: Temporary content used only by the package validation pipeline.
----
-
-This file is generated in a temporary CI-only branch.
-`,
-		);
-		paths.push("src/content/posts/ci-package-validation.md");
-	}
-	if (paths.length > 0) {
-		run("git", ["add", "--force", "--", ...paths], {
+	run(
+		"git",
+		["rm", "--cached", "-r", "--ignore-unmatch", "--", ...CONTENT_OWNED_PATHS],
+		{ cwd: THEME_DIR, env: identity },
+	);
+	if (existsSync(join(THEME_DIR, "src", "assets", "images"))) {
+		run("git", ["add", "--force", "--", "src/assets/images"], {
 			cwd: THEME_DIR,
 			env: identity,
 		});
+	}
+	for (const [path, contents] of PACKAGE_VALIDATION_FILES) {
+		const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], {
+			cwd: THEME_DIR,
+			env: gitEnv,
+			input: contents,
+			encoding: "utf8",
+		}).trim();
+		run(
+			"git",
+			["update-index", "--add", "--cacheinfo", "100644", blob, path],
+			{ cwd: THEME_DIR, env: identity },
+		);
 	}
 	const tree = execFileSync("git", ["write-tree"], {
 		cwd: THEME_DIR,
@@ -201,9 +311,6 @@ try {
 				`[shirones-validation] could not delete temporary ref: ${error.message}`,
 			);
 		}
-	}
-	if (syntheticPostPath) {
-		rmSync(syntheticPostPath, { force: true });
 	}
 	await rm(TEMP_DIR, { recursive: true, force: true });
 }
